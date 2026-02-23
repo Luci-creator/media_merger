@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AudioMerge — Stitch Your Sounds</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a24;
+      --border: rgba(255,255,255,0.07);
+      --accent: #e8ff47;
+      --accent2: #ff6b6b;
+      --accent3: #47b8ff;
+      --text: #f0f0f5;
+      --muted: #666680;
+      --success: #4dff91;
+      --radius: 16px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* GRID BACKGROUND */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(232,255,71,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,255,71,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* GLOW ORBS */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 { width: 500px; height: 500px; background: rgba(232,255,71,0.06); top: -100px; right: -100px; }
+    .orb-2 { width: 400px; height: 400px; background: rgba(71,184,255,0.05); bottom: 100px; left: -100px; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 32px 0 60px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 42px; height: 42px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+    }
+
+    .logo-icon svg { width: 22px; height: 22px; }
+
+    .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text span { color: var(--accent); }
+
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 100px;
+    }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .hero-eyebrow::before, .hero-eyebrow::after {
+      content: '';
+      display: block;
+      width: 32px;
+      height: 1px;
+      background: var(--accent);
+      opacity: 0.5;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(42px, 7vw, 72px);
+      line-height: 1.0;
+      letter-spacing: -2px;
+      margin-bottom: 20px;
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--accent);
+      position: relative;
+    }
+
+    h1 em::after {
+      content: '';
+      position: absolute;
+      bottom: 4px; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+      opacity: 0.3;
+    }
+
+    .hero-sub {
+      font-size: 17px;
+      color: var(--muted);
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    /* FORMAT PILLS */
+    .format-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 24px;
+    }
+
+    .pill {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 5px 12px;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* MAIN CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .card-section {
+      padding: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-section:last-child { border-bottom: none; }
+
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* DROP ZONE */
+    #dropzone {
+      border: 2px dashed rgba(232,255,71,0.2);
+      border-radius: 12px;
+      padding: 60px 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #dropzone::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(232,255,71,0.03) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    #dropzone.drag-over {
+      border-color: var(--accent);
+      background: rgba(232,255,71,0.03);
+    }
+
+    #dropzone.drag-over::before { opacity: 1; }
+
+    .drop-icon {
+      width: 64px; height: 64px;
+      background: var(--surface2);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      border: 1px solid var(--border);
+      transition: transform 0.3s;
+    }
+
+    #dropzone:hover .drop-icon { transform: translateY(-4px); }
+
+    .drop-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .drop-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .btn-browse {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-browse:hover {
+      background: var(--accent);
+      color: #000;
+    }
+
+    #fileInput { display: none; }
+
+    /* FILE LIST */
+    #fileList {
+      display: none;
+      margin-top: 20px;
+    }
+
+    #fileList.has-files { display: block; }
+
+    .file-items { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      transition: all 0.2s;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .file-item:active { cursor: grabbing; }
+    .file-item.dragging { opacity: 0.4; }
+    .file-item.drag-target { border-color: var(--accent); }
+
+    .file-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--accent);
+      min-width: 24px;
+      text-align: center;
+    }
+
+    .file-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .file-icon.audio { background: rgba(232,255,71,0.1); }
+    .file-icon.video { background: rgba(71,184,255,0.1); }
+
+    .file-info { flex: 1; min-width: 0; }
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .file-duration {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .btn-remove {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      transition: color 0.2s;
+      display: flex;
+      align-items: center;
+    }
+
+    .btn-remove:hover { color: var(--accent2); }
+
+    .drag-hint {
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 12px 0 4px;
+      letter-spacing: 1px;
+    }
+
+    /* OPTIONS */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 8px; }
+
+    .field-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    .field input, .field select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .field select option { background: var(--surface2); }
+
+    /* TOGGLE ROW */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .toggle-info { flex: 1; }
+    .toggle-title { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+    .toggle-desc { font-size: 12px; color: var(--muted); }
+
+    .toggle {
+      position: relative;
+      width: 44px; height: 24px;
+      flex-shrink: 0;
+    }
+
+    .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .toggle-track::after {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      top: 2px; left: 2px;
+      background: var(--muted);
+      border-radius: 50%;
+      transition: all 0.3s;
+    }
+
+    .toggle input:checked + .toggle-track { background: var(--accent); border-color: var(--accent); }
+    .toggle input:checked + .toggle-track::after { transform: translateX(20px); background: #000; }
+
+    /* MERGE BUTTON */
+    .btn-merge {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 18px 32px;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      letter-spacing: -0.3px;
+    }
+
+    .btn-merge::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .btn-merge:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(232,255,71,0.3); }
+    .btn-merge:hover:not(:disabled)::before { opacity: 1; }
+    .btn-merge:active:not(:disabled) { transform: translateY(0); }
+    .btn-merge:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* PROGRESS */
+    #progressSection { display: none; }
+    #progressSection.visible { display: block; }
+
+    .progress-wrap {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    .progress-status { color: var(--muted); }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--surface);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 100px;
+      width: 0%;
+      transition: width 0.3s;
+      position: relative;
+    }
+
+    .progress-bar-fill::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 60px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+      animation: shimmer 1s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { opacity: 0; }
+      50% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* RESULT */
+    #resultSection { display: none; }
+    #resultSection.visible { display: block; }
+
+    .result-card {
+      background: linear-gradient(135deg, rgba(77,255,145,0.05), rgba(232,255,71,0.05));
+      border: 1px solid rgba(77,255,145,0.2);
+      border-radius: 12px;
+      padding: 28px;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .result-icon {
+      width: 44px; height: 44px;
+      background: var(--success);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: #000;
+      flex-shrink: 0;
+    }
+
+    .result-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .result-sub { font-size: 13px; color: var(--muted); }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat {
+      background: rgba(0,0,0,0.2);
+      border-radius: 8px;
+      padding: 12px 16px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .result-order {
+      margin-bottom: 20px;
+    }
+
+    .result-order-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .result-file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .result-chip {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      padding: 5px 10px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .result-chip-num {
+      color: var(--accent);
+      font-size: 10px;
+    }
+
+    .btn-download {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--success);
+      color: #000;
+      border: none;
+      padding: 14px 24px;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .btn-download:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .btn-reset {
+      width: 100%;
+      margin-top: 10px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 12px;
+      border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-reset:hover { border-color: var(--text); color: var(--text); }
+
+    /* ERROR */
+    .error-msg {
+      display: none;
+      background: rgba(255,107,107,0.1);
+      border: 1px solid rgba(255,107,107,0.3);
+      color: var(--accent2);
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-top: 16px;
+    }
+
+    .error-msg.visible { display: block; }
+
+    /* FOOTER */
+    footer {
+      text-align: center;
+      margin-top: 60px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+
+    /* ANIMATE IN */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card { animation: fadeUp 0.5s ease both; animation-delay: 0.1s; }
+    .hero { animation: fadeUp 0.5s ease both; }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="container">
+    <header>
+      <a href="/" class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+        </div>
+        <span class="logo-text">Audio<span>Merge</span></span>
+      </a>
+      <span class="badge">v1.0.0</span>
+    </header>
+
+    <div class="hero">
+      <div class="hero-eyebrow">Audio &amp; Video</div>
+      <h1>Stitch your<br><em>sounds together</em></h1>
+      <p class="hero-sub">Merge multiple audio or video files into one seamless track. Supports all major formats, smart sorting, and lossless output.</p>
+
+      <div class="format-pills">
+        {% for fmt in supported %}
+        <span class="pill">{{ fmt }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <!-- DROP ZONE -->
+      <div class="card-section">
+        <div class="section-label">01 &mdash; Upload Files</div>
+
+        <div id="dropzone">
+          <div class="drop-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="drop-title">Drop files here</div>
+          <div class="drop-sub">Supports M4A, MP3, WAV, FLAC, OGG, AAC, OPUS, AIFF, MP4, MKV, MOV, AVI, WEBM &amp; more</div>
+          <button class="btn-browse" onclick="document.getElementById('fileInput').click()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Browse Files
+          </button>
+          <input type="file" id="fileInput" multiple accept=".m4a,.mp3,.wav,.aac,.ogg,.flac,.wma,.opus,.aiff,.mp4,.mov,.mkv,.avi,.webm">
+        </div>
+
+        <div id="fileList">
+          <div class="drag-hint">↕ DRAG TO REORDER (MANUAL MODE)</div>
+          <ul class="file-items" id="fileItems"></ul>
+        </div>
+
+        <div class="error-msg" id="errorMsg"></div>
+      </div>
+
+      <!-- OPTIONS -->
+      <div class="card-section">
+        <div class="section-label">02 &mdash; Options</div>
+
+        <div class="options-grid">
+          <div class="field">
+            <label class="field-label" for="outputName">Output Filename</label>
+            <input type="text" id="outputName" placeholder="merged_output" value="merged_output">
+          </div>
+          <div class="field">
+            <label class="field-label" for="outputFormat">Output Format</label>
+            <select id="outputFormat">
+              {% for fmt in output_formats %}
+              <option value="{{ fmt }}" {% if fmt == 'm4a' %}selected{% endif %}>{{ fmt.upper() }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="sortMode">Sort Order</label>
+            <select id="sortMode">
+              <option value="numeric">Numeric (Recording1, Recording2…)</option>
+              <option value="alphabetical">Alphabetical (A → Z)</option>
+              <option value="manual">Manual (drag &amp; drop order)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="silenceGap">Silence Between Tracks (sec)</label>
+            <input type="number" id="silenceGap" min="0" max="10" step="0.5" value="0" placeholder="0">
+          </div>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-title">Loudness Normalization</div>
+              <div class="toggle-desc">Equalize volume across all files (EBU R128)</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="normalize">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- MERGE -->
+      <div class="card-section">
+        <div class="section-label">03 &mdash; Merge</div>
+
+        <button class="btn-merge" id="mergeBtn" onclick="startMerge()" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M16 16l3-8 3 8"/><path d="M19 21a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2"/>
+            <path d="M2 17 L9 17 L6 11 Z"/><line x1="6" y1="11" x2="6" y2="3"/>
+          </svg>
+          Merge Files
+        </button>
+
+        <div id="progressSection">
+          <div class="progress-wrap" style="margin-top: 16px;">
+            <div class="progress-label">
+              <span id="progressText">Uploading files…</span>
+              <span class="progress-status" id="progressPct">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="progressFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="resultSection">
+          <div class="result-card" style="margin-top: 16px;">
+            <div class="result-header">
+              <div class="result-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div>
+                <div class="result-title">Merge Complete!</div>
+                <div class="result-sub" id="resultSub">Your file is ready to download</div>
+              </div>
+            </div>
+
+            <div class="result-stats">
+              <div class="stat">
+                <div class="stat-val" id="statFiles">—</div>
+                <div class="stat-label">Files Merged</div>
+              </div>
+              <div class="stat">
+                <div class="stat-val" id="statDuration">—</div>
+                <div class="stat-label">Total Duration</div>
+              </div>
+              <div class="stat">
+                <div class="stat-val" id="statSize">—</div>
+                <div class="stat-label">Output Size</div>
+              </div>
+            </div>
+
+            <div class="result-order">
+              <div class="result-order-title">Merge Order</div>
+              <div class="result-file-chips" id="resultChips"></div>
+            </div>
+
+            <a id="downloadBtn" class="btn-download" href="#" download>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download Merged File
+            </a>
+            <button class="btn-reset" onclick="resetAll()">↩ Start Over</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p>Built with ❤ · Powered by <a href="#">FFmpeg</a> &amp; Flask · <a href="https://github.com/your-repo/audiomerge">GitHub</a></p>
+    </footer>
+  </div>
+
+  <script>
+    let files = [];
+    let dragSrcIndex = null;
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const fileList = document.getElementById('fileList');
+    const fileItems = document.getElementById('fileItems');
+    const mergeBtn = document.getElementById('mergeBtn');
+    const errorMsg = document.getElementById('errorMsg');
+    const progressSection = document.getElementById('progressSection');
+    const resultSection = document.getElementById('resultSection');
+
+    const SUPPORTED_EXTS = ['m4a','mp3','wav','aac','ogg','flac','wma','opus','aiff','mp4','mov','mkv','avi','webm'];
+    const VIDEO_EXTS = ['mp4','mov','mkv','avi','webm'];
+
+    // DRAG OVER DROPZONE
+    ['dragenter','dragover'].forEach(e => dropzone.addEventListener(e, ev => {
+      ev.preventDefault(); dropzone.classList.add('drag-over');
+    }));
+    ['dragleave','drop'].forEach(e => dropzone.addEventListener(e, ev => {
+      ev.preventDefault(); dropzone.classList.remove('drag-over');
+    }));
+    dropzone.addEventListener('drop', ev => addFiles(ev.dataTransfer.files));
+    fileInput.addEventListener('change', () => addFiles(fileInput.files));
+
+    function addFiles(newFiles) {
+      hideError();
+      const filtered = Array.from(newFiles).filter(f => {
+        const ext = f.name.split('.').pop().toLowerCase();
+        return SUPPORTED_EXTS.includes(ext);
+      });
+      if (filtered.length === 0) {
+        showError('No supported audio/video files found. Supported: ' + SUPPORTED_EXTS.join(', '));
+        return;
+      }
+      files = [...files, ...filtered];
+      renderFileList();
+    }
+
+    function renderFileList() {
+      fileItems.innerHTML = '';
+      files.forEach((f, i) => {
+        const ext = f.name.split('.').pop().toLowerCase();
+        const isVideo = VIDEO_EXTS.includes(ext);
+        const li = document.createElement('li');
+        li.className = 'file-item';
+        li.draggable = true;
+        li.dataset.index = i;
+        li.innerHTML = `
+          <span class="file-num">${String(i+1).padStart(2,'0')}</span>
+          <div class="file-icon ${isVideo ? 'video' : 'audio'}">${isVideo ? '🎬' : '🎵'}</div>
+          <div class="file-info">
+            <div class="file-name">${escHtml(f.name)}</div>
+            <div class="file-meta">${ext.toUpperCase()} · ${(f.size/1024/1024).toFixed(1)} MB</div>
+          </div>
+          <button class="btn-remove" onclick="removeFile(${i})" title="Remove">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>`;
+
+        // Drag to reorder
+        li.addEventListener('dragstart', () => { dragSrcIndex = i; li.classList.add('dragging'); });
+        li.addEventListener('dragend', () => li.classList.remove('dragging'));
+        li.addEventListener('dragover', ev => { ev.preventDefault(); li.classList.add('drag-target'); });
+        li.addEventListener('dragleave', () => li.classList.remove('drag-target'));
+        li.addEventListener('drop', ev => {
+          ev.preventDefault(); li.classList.remove('drag-target');
+          if (dragSrcIndex !== null && dragSrcIndex !== i) {
+            const moved = files.splice(dragSrcIndex, 1)[0];
+            files.splice(i, 0, moved);
+            renderFileList();
+          }
+        });
+
+        fileItems.appendChild(li);
+      });
+
+      fileList.classList.toggle('has-files', files.length > 0);
+      mergeBtn.disabled = files.length < 2;
+      fileInput.value = '';
+    }
+
+    function removeFile(i) {
+      files.splice(i, 1);
+      renderFileList();
+    }
+
+    function escHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function showError(msg) {
+      errorMsg.textContent = '⚠ ' + msg;
+      errorMsg.classList.add('visible');
+    }
+
+    function hideError() {
+      errorMsg.classList.remove('visible');
+    }
+
+    function setProgress(pct, text) {
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressPct').textContent = pct + '%';
+      document.getElementById('progressText').textContent = text;
+    }
+
+    async function startMerge() {
+      if (files.length < 2) return;
+      hideError();
+      resultSection.classList.remove('visible');
+      progressSection.classList.add('visible');
+      mergeBtn.disabled = true;
+
+      const formData = new FormData();
+      files.forEach(f => formData.append('files', f));
+      formData.append('output_name', document.getElementById('outputName').value || 'merged_output');
+      formData.append('output_format', document.getElementById('outputFormat').value);
+      formData.append('sort_mode', document.getElementById('sortMode').value);
+      formData.append('add_silence', document.getElementById('silenceGap').value || '0');
+      formData.append('normalize', document.getElementById('normalize').checked ? 'true' : 'false');
+
+      setProgress(10, 'Uploading files…');
+
+      // Simulate upload progress
+      let fakeProgress = 10;
+      const ticker = setInterval(() => {
+        if (fakeProgress < 70) { fakeProgress += 5; setProgress(fakeProgress, 'Processing…'); }
+      }, 400);
+
+      try {
+        const res = await fetch('/api/merge', { method: 'POST', body: formData });
+        clearInterval(ticker);
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          throw new Error(data.error || 'Unknown server error');
+        }
+
+        setProgress(100, 'Done!');
+
+        // Show results
+        document.getElementById('statFiles').textContent = data.files_merged;
+        document.getElementById('statDuration').textContent = data.total_duration;
+        document.getElementById('statSize').textContent = (data.output_size / 1024 / 1024).toFixed(1) + ' MB';
+        document.getElementById('resultSub').textContent = data.filename;
+
+        const chips = document.getElementById('resultChips');
+        chips.innerHTML = '';
+        (data.file_order || []).forEach((f, i) => {
+          const chip = document.createElement('div');
+          chip.className = 'result-chip';
+          chip.innerHTML = `<span class="result-chip-num">#${i+1}</span>${escHtml(f.name)}`;
+          chips.appendChild(chip);
+        });
+
+        const dlBtn = document.getElementById('downloadBtn');
+        dlBtn.href = '/api/download/' + encodeURIComponent(data.download_id);
+        dlBtn.setAttribute('download', data.filename);
+
+        setTimeout(() => {
+          progressSection.classList.remove('visible');
+          resultSection.classList.add('visible');
+        }, 500);
+
+      } catch (err) {
+        clearInterval(ticker);
+        progressSection.classList.remove('visible');
+        showError(err.message);
+        mergeBtn.disabled = false;
+      }
+    }
+
+    function resetAll() {
+      files = [];
+      renderFileList();
+      resultSection.classList.remove('visible');
+      progressSection.classList.remove('visible');
+      hideError();
+    }
+  </script>
+</body>
+</html>
